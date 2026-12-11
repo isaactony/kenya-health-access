@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: _loads
+        description: One row per loaded file, with its SHA-256, size and row count.
+      - name: kmhfl_facilities_2017
+        description: Kenya Master Health Facility List as exported to HDX on 2 August 2017. No coordinates.
+      - name: ssa_public_facilities
+        description: Kenya rows of Maina et al. (2019), a geocoded list of public-sector health facilities.
+      - name: osm_health_facilities
+        description: OpenStreetMap health facilities in Kenya, HOT export of December 2026.
+      - name: admin_boundaries
+        description: OCHA COD-AB counties (level 1) and sub-counties (level 2).
+      - name: worldpop_cells_2025
+        description: WorldPop 2025 constrained population, one row per populated 100 m cell.

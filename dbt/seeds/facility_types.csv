@@ -1,0 +1,11 @@
+facility_type,keph_level,tier,tier_order
+Dispensary,2,Dispensary or clinic,1
+Clinic,2,Dispensary or clinic,1
+Health Centre,3,Health centre,2
+Sub-District Hospital,4,Hospital,3
+District Hospital,4,Hospital,3
+Mission Hospital,4,Hospital,3
+Hospital,4,Hospital,3
+Provincial General Hospital,5,Hospital,3
+County Referral Hospital,5,Hospital,3
+National Referral Hospital,6,Hospital,3

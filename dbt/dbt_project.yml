@@ -1,0 +1,46 @@
+name: health_access
+version: "1.0.0"
+profile: health_access
+config-version: 2
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+on-run-start:
+  - "create extension if not exists pg_trgm"
+  # Lambert azimuthal equal-area centred on Kenya. Distances under 500 km are within 0.1% of
+  # geodesic distance (checked by tests/assert_projection_error_is_small.sql).
+  - "{{ register_kenya_laea() }}"
+
+vars:
+  # Straight-line distance used as the stand-in for about an hour's walk.
+  walk_threshold_m: 5000
+  # A hospital further than this is treated as hard to reach.
+  hospital_threshold_m: 20000
+
+models:
+  health_access:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+      +grants:
+        select: ["metabase_reader"]
+
+seeds:
+  health_access:
+    +schema: reference
+    counties:
+      +column_types: {county_code: integer}
+    county_aliases:
+      +column_types: {county_code: integer}
+    facility_types:
+      +column_types: {keph_level: integer, tier_order: integer}

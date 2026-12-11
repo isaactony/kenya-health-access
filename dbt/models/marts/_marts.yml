@@ -1,0 +1,40 @@
+version: 2
+
+models:
+  - name: dim_county
+    columns:
+      - name: county_code
+        tests: [unique, not_null]
+  - name: mart_county_access
+    description: One row per county with population, public facilities and people far from them.
+    tests:
+      - dbt_utils_free_row_count:
+          expected: 47
+    columns:
+      - name: county_code
+        tests: [unique, not_null]
+      - name: population
+        tests: [not_null]
+      - name: public_facilities
+        tests: [not_null]
+  - name: mart_subcounty_access
+    columns:
+      - name: subcounty_pcode
+        tests: [unique, not_null]
+  - name: mart_public_facilities
+    columns:
+      - name: facility_id
+        tests: [unique, not_null]
+      - name: tier
+        tests:
+          - accepted_values:
+              values: ['Dispensary or clinic', 'Health centre', 'Hospital']
+  - name: mart_distance_bands
+    columns:
+      - name: distance_band
+        tests: [not_null]
+  - name: mart_source_comparison
+    columns:
+      - name: county_code
+        tests: [unique, not_null]
+  - name: mart_data_quality_issues

@@ -1,0 +1,255 @@
+# The Metabase layer as code. Deployed by `python -I metabase/deploy.py --prune` after `metabase/connect.py`.
+#
+# Shorthand the deployer expands:
+#   "@column"          → a field ref on the question's model, typed from that model's columns
+#   "metric:Name"      → one of the metrics below
+#   source: model:Name → built on that model in Metabase's visual editor
+# Questions with `sql:` are native SQL against the marts schema.
+
+collection: Kenya health access
+
+models:
+  - name: County access
+    description: One row per county. Distances are straight-line from each populated 100 m cell to the nearest public facility.
+    sql: |
+      select county_code, county_name, area_km2, population, people_per_km2,
+             public_facilities, health_centres_and_hospitals, hospitals, facilities_per_10k,
+             people_over_5km, share_over_5km, people_over_5km_health_centre, share_over_5km_health_centre,
+             people_over_20km_hospital, share_over_20km_hospital, people_over_5km_any_listed,
+             median_km_to_facility, median_km_to_hospital
+      from marts.mart_county_access
+    columns:
+      county_code:                   {type: Integer, name: County code, semantic: PK}
+      county_name:                   {type: Text, name: County, semantic: Category}
+      area_km2:                      {type: Decimal, name: "Area, km²"}
+      population:                    {type: Decimal, name: Population, semantic: Quantity}
+      people_per_km2:                {type: Decimal, name: People per km²}
+      public_facilities:             {type: BigInteger, name: Public facilities, semantic: Quantity}
+      health_centres_and_hospitals:  {type: BigInteger, name: Health centres and hospitals, semantic: Quantity}
+      hospitals:                     {type: BigInteger, name: Hospitals, semantic: Quantity}
+      facilities_per_10k:            {type: Decimal, name: Facilities per 10000 people}
+      people_over_5km:               {type: Decimal, name: People over 5 km from a facility, semantic: Quantity}
+      share_over_5km:                {type: Decimal, name: Over 5 km from a facility, settings: {number_style: percent, decimals: 1}}
+      people_over_5km_health_centre: {type: Decimal, name: People over 5 km from a health centre, semantic: Quantity}
+      share_over_5km_health_centre:  {type: Decimal, name: Over 5 km from a health centre, settings: {number_style: percent, decimals: 1}}
+      people_over_20km_hospital:     {type: Decimal, name: People over 20 km from a hospital, semantic: Quantity}
+      share_over_20km_hospital:      {type: Decimal, name: Over 20 km from a hospital, settings: {number_style: percent, decimals: 1}}
+      people_over_5km_any_listed:    {type: Decimal, name: People over 5 km from any listed facility, semantic: Quantity}
+      median_km_to_facility:         {type: Decimal, name: Median km to a facility}
+      median_km_to_hospital:         {type: Decimal, name: Median km to a hospital}
+
+  - name: Sub-county access
+    description: One row per sub-county, from the same cell-level distances.
+    sql: |
+      select subcounty_pcode, subcounty_name, county_name, area_km2, population,
+             people_over_5km, people_over_5km_health_centre, people_over_20km_hospital, mean_km_to_facility
+      from marts.mart_subcounty_access
+    columns:
+      subcounty_pcode:               {type: Text, name: Sub-county code, semantic: PK}
+      subcounty_name:                {type: Text, name: Sub-county, semantic: Category}
+      county_name:                   {type: Text, name: County, semantic: Category}
+      area_km2:                      {type: Decimal, name: "Area, km²"}
+      population:                    {type: Decimal, name: Population, semantic: Quantity}
+      people_over_5km:               {type: Decimal, name: People over 5 km from a facility, semantic: Quantity}
+      people_over_5km_health_centre: {type: Decimal, name: People over 5 km from a health centre, semantic: Quantity}
+      people_over_20km_hospital:     {type: Decimal, name: People over 20 km from a hospital, semantic: Quantity}
+      mean_km_to_facility:           {type: Decimal, name: Average km to a facility}
+
+  - name: Public facilities
+    description: Every facility in the public facility list, with the number of people for whom it is the nearest one.
+    sql: |
+      select facility_id, facility_name, facility_type, tier, owner, sector, county_name,
+             coordinate_source, lat, lon, people_nearest, people_nearest_over_5km, found_in_2017_list
+      from marts.mart_public_facilities
+    columns:
+      facility_id:             {type: BigInteger, name: Facility, semantic: PK}
+      facility_name:           {type: Text, name: Name}
+      facility_type:           {type: Text, name: Type, semantic: Category}
+      tier:                    {type: Text, name: Tier, semantic: Category}
+      owner:                   {type: Text, name: Owner, semantic: Category}
+      sector:                  {type: Text, name: Sector, semantic: Category}
+      county_name:             {type: Text, name: County, semantic: Category}
+      coordinate_source:       {type: Text, name: Coordinates from, semantic: Category}
+      lat:                     {type: Decimal, name: Latitude, semantic: Latitude}
+      lon:                     {type: Decimal, name: Longitude, semantic: Longitude}
+      people_nearest:          {type: Decimal, name: People nearest, semantic: Quantity}
+      people_nearest_over_5km: {type: Decimal, name: Of whom over 5 km, semantic: Quantity}
+      found_in_2017_list:      {type: Boolean, name: Found in 2017 list}
+
+metrics:
+  - name: Share over 5 km from a facility
+    model: County access
+    description: People more than 5 km in a straight line from the nearest public facility, as a share of the population.
+    aggregation: [/, [sum, "@people_over_5km"], [sum, "@population"]]
+  - name: Share over 20 km from a hospital
+    model: County access
+    description: People more than 20 km in a straight line from the nearest public hospital, as a share of the population.
+    aggregation: [/, [sum, "@people_over_20km_hospital"], [sum, "@population"]]
+
+dashboards:
+
+  # -------------------------------------------------------------------------------------------
+  - name: Health facility access
+    description: How far Kenyans live from a public health facility, in a straight line. Population from WorldPop 2025, facilities from Maina et al. (2019).
+    cards:
+      - name: People over 5 km from a public facility
+        source: model:County access
+        display: scalar
+        layout: [0, 0, 6, 3]
+        query: {aggregation: [[sum, "@people_over_5km"]]}
+        viz: {scalar.compact_primary_number: true}
+      - name: Share of the population
+        source: model:County access
+        display: scalar
+        layout: [6, 0, 5, 3]
+        query: {aggregation: ["metric:Share over 5 km from a facility"]}
+        viz: {column_settings: {'["name","Share over 5 km from a facility"]': {number_style: percent, decimals: 1}}}
+      - name: People over 20 km from a public hospital
+        source: model:County access
+        display: scalar
+        layout: [11, 0, 7, 3]
+        query: {aggregation: [[sum, "@people_over_20km_hospital"]]}
+        viz: {scalar.compact_primary_number: true}
+      - name: Facilities in the public list
+        source: model:County access
+        display: scalar
+        layout: [18, 0, 6, 3]
+        query: {aggregation: [[sum, "@public_facilities"]]}
+      - name: Over 5 km from a public facility, by county
+        source: model:County access
+        display: row
+        layout: [0, 3, 9, 28]
+        query: {aggregation: ["metric:Share over 5 km from a facility"], breakout: ["@county_name"], order-by: [[desc, [aggregation, 0]]]}
+        viz:
+          graph.max_categories_enabled: true
+          graph.max_categories: 60
+          graph.y_axis.title_text: ""
+          graph.x_axis.title_text: ""
+          graph.show_values: true
+          graph.label_value_frequency: all
+          column_settings: {'["name","Share over 5 km from a facility"]': {number_style: percent, decimals: 0}}
+      - name: People by distance to the nearest public facility, millions
+        display: bar
+        layout: [9, 3, 15, 10]
+        viz:
+          graph.dimensions: [Distance, Nearest]
+          graph.metrics: [People]
+          graph.show_values: true
+          graph.label_value_frequency: all
+          graph.x_axis.title_text: ""
+          graph.y_axis.title_text: ""
+        sql: |
+          select distance_band as "Distance", facility_kind as "Nearest", round((sum(people) / 1e6)::numeric, 1) as "People"
+          from marts.mart_distance_bands
+          group by band_order, distance_band, kind_order, facility_kind
+          order by band_order, kind_order
+      - name: Counties
+        description: Sorted by the share of people more than 5 km from a public facility.
+        source: model:County access
+        display: table
+        layout: [9, 13, 15, 18]
+        query:
+          fields: ["@county_name", "@population", "@public_facilities", "@facilities_per_10k", "@share_over_5km",
+                   "@share_over_5km_health_centre", "@share_over_20km_hospital", "@median_km_to_hospital"]
+          order-by: [[desc, "@share_over_5km"]]
+        viz:
+          table.column_formatting:
+            - {columns: ["share_over_5km", "share_over_20km_hospital"], type: range, colors: ["#F7F9FC", "#B4462F"],
+               min_type: custom, min_value: 0, max_type: custom, max_value: 0.6, highlight_row: false}
+          column_settings:
+            '["name","population"]': {number_style: decimal, scale: 0.001, suffix: " k", decimals: 0}
+
+  # -------------------------------------------------------------------------------------------
+  - name: Sub-counties
+    description: The same distances for each of Kenya's 290 sub-counties.
+    parameters:
+      - {name: County, slug: county, type: string/=, field: county_name, model: Sub-county access}
+    cards:
+      - name: Sub-counties with the most people over 5 km from a facility, thousands
+        source: model:Sub-county access
+        display: row
+        layout: [0, 0, 10, 16]
+        query: {aggregation: [[sum, "@people_over_5km"]], breakout: ["@subcounty_name"], order-by: [[desc, [aggregation, 0]]], limit: 20}
+        viz:
+          graph.max_categories_enabled: true
+          graph.max_categories: 60
+          graph.y_axis.title_text: ""
+          graph.x_axis.title_text: ""
+          graph.show_values: true
+          graph.label_value_frequency: all
+          column_settings: {'["name","sum"]': {number_style: decimal, scale: 0.001, decimals: 0}}
+      - name: Sub-county list
+        source: model:Sub-county access
+        display: table
+        layout: [10, 0, 14, 16]
+        query:
+          fields: ["@subcounty_name", "@county_name", "@population", "@people_over_5km", "@people_over_20km_hospital", "@mean_km_to_facility"]
+          order-by: [[desc, "@people_over_5km"]]
+        viz:
+          column_settings:
+            '["name","population"]': {number_style: decimal, decimals: 0}
+            '["name","people_over_5km"]': {number_style: decimal, decimals: 0}
+            '["name","people_over_20km_hospital"]': {number_style: decimal, decimals: 0}
+
+  # -------------------------------------------------------------------------------------------
+  - name: Facilities
+    description: The 6,146 facilities in the public facility list.
+    parameters:
+      - {name: County, slug: county, type: string/=, field: county_name, model: Public facilities}
+      - {name: Tier, slug: tier, type: string/=, field: tier, model: Public facilities}
+    cards:
+      - name: Facility map
+        description: 102 facilities have no coordinates in the source and are left off.
+        source: model:Public facilities
+        display: map
+        layout: [0, 0, 12, 18]
+        query: {fields: ["@facility_name", "@tier", "@lat", "@lon"]}
+        viz: {map.type: pin, map.latitude_column: lat, map.longitude_column: lon}
+      - name: Facilities by tier and sector
+        source: model:Public facilities
+        display: bar
+        layout: [12, 0, 12, 8]
+        query: {aggregation: [[count]], breakout: ["@tier", "@sector"]}
+        viz:
+          stackable.stack_type: stacked
+          graph.show_values: true
+          graph.x_axis.title_text: ""
+          graph.y_axis.title_text: ""
+      - name: Facilities nearest to the most people
+        source: model:Public facilities
+        display: table
+        layout: [12, 8, 12, 10]
+        query:
+          fields: ["@facility_name", "@tier", "@county_name", "@people_nearest", "@people_nearest_over_5km"]
+          order-by: [[desc, "@people_nearest"]]
+          limit: 25
+        viz:
+          column_settings:
+            '["name","people_nearest"]': {number_style: decimal, decimals: 0}
+            '["name","people_nearest_over_5km"]': {number_style: decimal, decimals: 0}
+
+  # -------------------------------------------------------------------------------------------
+  - name: Data checks
+    description: How the three facility lists compare, and every problem found in the sources.
+    cards:
+      - name: Facility lists by county
+        display: table
+        layout: [0, 0, 24, 12]
+        sql: |
+          select county_name as "County",
+                 public_list_facilities as "Public list",
+                 public_list_found_in_2017_list as "Found in 2017 list",
+                 mfl_2017_government + mfl_2017_faith_based as "2017 list, public and faith-based",
+                 mfl_2017_private as "2017 list, private",
+                 osm_facilities as "OpenStreetMap"
+          from marts.mart_source_comparison
+          order by county_name
+      - name: Problems found in the sources
+        display: table
+        layout: [0, 12, 24, 9]
+        sql: |
+          select issue as "Problem", source as "Source", count(*) as "Cases",
+                 min(detail) as "Example"
+          from marts.mart_data_quality_issues
+          group by 1, 2
+          order by 3 desc

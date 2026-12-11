@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: stg_public__facilities
+    columns:
+      - name: facility_id
+        tests: [unique, not_null]
+      - name: stated_county_code
+        description: Fails if a new spelling of a county appears that neither the county list nor the alias seed knows.
+        tests: [not_null]
+      - name: facility_type
+        tests:
+          - relationships:
+              to: ref('facility_types')
+              field: facility_type
+  - name: stg_kmhfl__facilities
+    columns:
+      - name: mfl_code
+        tests: [unique, not_null]
+      - name: county_code
+        tests: [not_null]
+      - name: owner
+        tests:
+          - relationships:
+              to: ref('ownership')
+              field: owner
+  - name: stg_worldpop__cells
+    columns:
+      - name: cell_id
+        tests: [unique, not_null]
+  - name: stg_boundaries__counties
+    tests:
+      - dbt_utils_free_row_count:
+          expected: 47

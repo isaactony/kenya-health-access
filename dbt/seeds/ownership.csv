@@ -1,0 +1,29 @@
+source,owner,sector
+public_list,MoH,Government
+public_list,Local authority,Government
+public_list,FBO,Faith-based
+public_list,NGO,NGO or community
+public_list,CBO,NGO or community
+kmhfl_2017,Ministry of Health,Government
+kmhfl_2017,Public Institution,Government
+kmhfl_2017,Armed Forces,Government
+kmhfl_2017,Parastatal,Government
+kmhfl_2017,State Coorporation,Government
+kmhfl_2017,Prisons,Government
+kmhfl_2017,Local Authority,Government
+kmhfl_2017,Academic,Government
+kmhfl_2017,Kenya Episcopal Conference-Catholic Secretariat,Faith-based
+kmhfl_2017,Christian Health Association of Kenya,Faith-based
+kmhfl_2017,Other Faith Based,Faith-based
+kmhfl_2017,Supreme Council for Kenya Muslims,Faith-based
+kmhfl_2017,Non-Governmental Organizations,NGO or community
+kmhfl_2017,Community,NGO or community
+kmhfl_2017,Private Enterprise (Institution),Private
+kmhfl_2017,Private Practice - Nurse / Midwifery,Private
+kmhfl_2017,Private Practice - General Practitioner,Private
+kmhfl_2017,Private Practice - Clinical Officer,Private
+kmhfl_2017,Private Practice - Medical Specialist,Private
+kmhfl_2017,Private Practice - Unspecified,Private
+kmhfl_2017,Company Medical Service,Private
+kmhfl_2017,Laboratory Technician/Technologist,Private
+kmhfl_2017,Private Company,Private
